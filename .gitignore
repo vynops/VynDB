@@ -7,10 +7,49 @@ data/*.json
 # Database backup files - local/runtime only
 backups/
 
+.deploy-incidents-20261003.cjs
+.deploy-incidents-20261003-report.json
+.deploy-couchbase-20261108.cjs
+.deploy-couchbase-20261108-report.json
+.deploy-readme-20261108.cjs
+.deploy-readme-20261108-report.json
+.deploy-mongo-backup-20261109.cjs
+.deploy-mongo-backup-20261109-report.json
+.deploy-diagnostics-header-20261109.cjs
+.deploy-diagnostics-header-20261109-report.json
+.deploy-automation-titles-20261109.cjs
+.deploy-automation-titles-20261109-report.json
+.deploy-diagnostics-evidence-20261109.cjs
+.deploy-diagnostics-evidence-20261109-report.json
+.deploy-diagnostics-pg-waits-20261109.cjs
+.deploy-diagnostics-pg-waits-20261109-report.json
+.deploy-slow-query-cards-20261109.cjs
+.deploy-slow-query-cards-20261109-report.json
+.deploy-settings-hardening-20261109.cjs
+.deploy-settings-hardening-20261109-report.json
+.deploy-readme-settings-20261109.cjs
+.deploy-readme-settings-20261109-report.json
+.deploy-security-cards-20261109.cjs
+.deploy-security-cards-20261109-report.json
+.deploy-team-role-filters-20261109.cjs
+.deploy-team-role-filters-20261109-report.json
+.deploy-local-runtime-drift-20261109.cjs
+.deploy-local-runtime-drift-20261109-report.json
+.deploy-security-overview-20261109.cjs
+.deploy-security-overview-20261109-report.json
+.deploy-capacity-mb-20261110.cjs
+.deploy-capacity-mb-20261110-report.json
+.deploy-login-cleanup-20261110.cjs
+.deploy-login-cleanup-20261110-report.json
+.deploy-diagnostics-mongo-compact-20261110.cjs
+.deploy-diagnostics-mongo-compact-20261110-report.json
+.deploy-diagnostics-toolbar-20261109.cjs
+.deploy-diagnostics-toolbar-20261109-report.json
+
 # Database backup files - local/runtime only
 backups/
 
-README.md
-
-
+# Release updater - installed manifest and runtime state
+release-version.json
+data/.vyndb-updater/
 /data/
