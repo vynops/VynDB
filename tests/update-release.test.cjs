@@ -1,5 +1,6 @@
 const { test, afterEach } = require('node:test')
 const assert = require('node:assert/strict')
+const { execFileSync } = require('node:child_process')
 const { createHash } = require('node:crypto')
 const fs = require('node:fs')
 const os = require('node:os')
@@ -62,6 +63,69 @@ const standardRoutes = (overrides = {}) => [
   ['vyndb-manifest.json', response(200, manifestJson)],
   ['raw.githubusercontent.com', href => response(200, href.includes(`/${TARGET}/src/app/page.tsx`) ? 'new' : 'wrong')],
 ]
+
+test('real release packages exclude tracked client data and secrets', () => {
+  const directory = scratch()
+  const repo = path.join(directory, 'repo')
+  const install = path.join(directory, 'install')
+  fs.mkdirSync(repo)
+  fs.mkdirSync(install)
+  const publicFiles = {
+    'src/app/page.tsx': 'application',
+    'scripts/start-app.sh': 'launcher',
+    'scripts/ensure-env.mjs': 'bootstrap',
+    'ecosystem.config.js': 'process config',
+  }
+  const privateFiles = {
+    'data/execution-claims/claim.json': 'publisher data',
+    '.env.local': 'publisher environment',
+    'certs/service.pem': 'publisher certificate',
+    'backups/snapshot.json': 'publisher backup',
+    'logs/server.log': 'publisher log',
+    'reports/events.jsonl': 'publisher events',
+    'nested/.env.production': 'publisher nested environment',
+    'nested/node_modules/example/index.js': 'publisher dependencies',
+    '.next/cache/build': 'publisher build',
+  }
+  for (const [name, content] of Object.entries({ ...publicFiles, ...privateFiles })) {
+    const file = path.join(repo, ...name.split('/'))
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, content)
+  }
+  const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' })
+  git('init', '-q')
+  git('add', '--force', '--all')
+  git('-c', 'user.name=VynDB Test', '-c', 'user.email=test@vyndb.local', 'commit', '-q', '-m', 'package fixture')
+  const archive = path.join(directory, 'release.tar.gz')
+  const manifestFile = path.join(directory, 'manifest.json')
+  const output = execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'package-release.mjs'), repo, archive, manifestFile, 'v1.0.0'], {
+    encoding: 'utf8', env: { ...process.env, VYNDB_RELEASE_BODY: BODY },
+  })
+  assert.match(output, /Excluded .* protected/)
+  const packaged = JSON.parse(fs.readFileSync(manifestFile, 'utf8'))
+  assert.deepEqual(Object.keys(packaged.files).sort(), Object.keys(publicFiles).sort())
+  assert.equal(packaged.dataCompatible, true)
+
+  const clientFiles = {
+    'data/execution-claims/claim.json': 'client data',
+    '.env.local': 'client environment',
+    'certs/service.pem': 'client certificate',
+  }
+  for (const [name, content] of Object.entries(clientFiles)) {
+    const file = path.join(install, ...name.split('/'))
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, content)
+  }
+  execFileSync('tar', ['-xzf', archive, '-C', install])
+  for (const [name, content] of Object.entries(clientFiles)) {
+    assert.equal(fs.readFileSync(path.join(install, ...name.split('/')), 'utf8'), content)
+  }
+  for (const name of Object.keys(privateFiles).filter(name => !(name in clientFiles))) {
+    assert.equal(fs.existsSync(path.join(install, ...name.split('/'))), false, name)
+  }
+  assert.equal(fs.readFileSync(path.join(install, 'src', 'app', 'page.tsx'), 'utf8'), publicFiles['src/app/page.tsx'])
+  assert.equal(JSON.parse(fs.readFileSync(path.join(install, 'release-version.json'), 'utf8')).tag, 'v1.0.0')
+})
 
 test('release source verifies latest tag, comparison, checksum and pins downloads to the release commit', async () => {
   const seen = github(standardRoutes())

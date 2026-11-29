@@ -400,7 +400,7 @@ The `ecosystem.config.js` starts two processes:
 #### Publishing releases
 
 Publishing a GitHub release runs `.github/workflows/release-package.yml`, which uses `scripts/package-release.mjs` to attach three assets to the release:
-- `vyndb-source.tar.gz`: the tracked source plus `release-version.json`, which records the commit, date, tag, data compatibility and a per-file SHA-256 manifest.
+- `vyndb-source.tar.gz`: the tracked application source plus `release-version.json`, which records the commit, date, tag, data compatibility and a per-file SHA-256 manifest. Client data, runtime directories, environment files and key or certificate files are excluded.
 - `vyndb-manifest.json`: the same manifest.
 - `vyndb-sha256.txt`: checksums of the two files above.
 
@@ -411,8 +411,11 @@ VYNDB_DATA_COMPATIBLE: true
 ```
 
 Releases without the line can be viewed but not installed automatically.
+Excluding files from a package does not remove them from Git history, GitHub's generated source archives or previously published releases. Review any tracked client or runtime data separately.
 
 #### Installing without Git
+
+Verify the release checksums and manifest before installation. The following commands are for a new, empty directory; do not extract a release over existing client data or configuration.
 
 ```bash
 mkdir vyndb && tar -xzf vyndb-source.tar.gz -C vyndb && cd vyndb

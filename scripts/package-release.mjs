@@ -16,7 +16,7 @@ if (!repository || !output || !manifestOutput) {
 }
 const require = createRequire(import.meta.url)
 const { VERSION_FILE, validateManifest } = require('../src/lib/update-files.js')
-const { isDataCompatible } = require('../src/lib/update-policy.js')
+const { isDataCompatible, isClientDataOrSecret } = require('../src/lib/update-policy.js')
 
 const root = realpathSync(repository)
 const target = resolve(output)
@@ -24,14 +24,19 @@ const tag = tagArgument || process.env.VYNDB_RELEASE_TAG || undefined
 if (tag !== undefined && !/^[a-z0-9._-]{1,128}$/i.test(tag)) throw new Error('Invalid release tag')
 if (existsSync(target) || existsSync(resolve(manifestOutput))) throw new Error('Output files already exist')
 const staging = mkdtempSync(join(tmpdir(), 'vyndb-release-'))
+let excluded = 0
 
 function hashFiles(source, directory = source, files = Object.create(null)) {
   for (const name of readdirSync(directory)) {
     const file = join(directory, name)
     const info = lstatSync(file)
-    if (info.isDirectory()) hashFiles(source, file, files)
+    const releasePath = relative(source, file).split(sep).join('/')
+    if (isClientDataOrSecret(releasePath)) {
+      rmSync(file, { recursive: info.isDirectory() })
+      excluded++
+    } else if (info.isDirectory()) hashFiles(source, file, files)
     else if (info.isFile()) {
-      files[relative(source, file).split(sep).join('/')] = {
+      files[releasePath] = {
         sha256: createHash('sha256').update(readFileSync(file)).digest('hex'),
         size: info.size,
         executable: process.platform !== 'win32' && Boolean(info.mode & 0o111),
@@ -58,6 +63,7 @@ try {
   writeFileSync(join(source, VERSION_FILE), text, { flag: 'wx' })
   writeFileSync(resolve(manifestOutput), text, { flag: 'wx' })
   execFileSync('tar', ['-czf', target, '-C', source, '.'], { stdio: 'inherit' })
+  if (excluded) console.log(`Excluded ${excluded} protected client data, runtime or secret entries`)
   console.log(`Packaged release ${tag || '(untagged)'} at ${commit} with ${Object.keys(manifest.files).length} files`)
 } finally {
   rmSync(staging, { recursive: true, force: true })

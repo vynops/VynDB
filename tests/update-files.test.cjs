@@ -4,7 +4,7 @@ const { createHash } = require('node:crypto')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
-const { applyUpdate, prepareUpdate, recoverUpdate, rollbackUpdate } = require('../src/lib/update-files.js')
+const { applyUpdate, prepareUpdate, recoverUpdate, rollbackUpdate, validateManifest } = require('../src/lib/update-files.js')
 const { runUpdate } = require('../src/lib/update-runner.js')
 
 const body = 'Notes\nVYNDB_DATA_COMPATIBLE: true\n'
@@ -84,6 +84,15 @@ test('blocks protected paths, dependency and migration changes, and unconfirmed 
   }
   await assert.rejects(prepareUpdate(root, empty, manifest('b', { [app]: 'new' }, false), body, failingDownload), /not been confirmed/)
   await assert.rejects(prepareUpdate(root, empty, manifest('b', { [app]: 'new' }), 'no marker', failingDownload), /not confirmed compatibility/)
+})
+
+test('rejects manifests containing client data or secrets even if they are unchanged', async () => {
+  for (const name of [data, '.env.local', 'certs/server.pem', 'logs/server.log', 'nested/node_modules/module.js']) {
+    const base = manifest('a', { [name]: 'private' })
+    assert.throws(() => validateManifest(base), /Invalid release manifest: contains protected/)
+    await assert.rejects(prepareUpdate(root, base, base, body, failingDownload), /Invalid release manifest: contains protected/)
+  }
+  assert.doesNotThrow(() => validateManifest(manifest('a', { 'scripts/start-app.sh': 'launcher', 'ecosystem.config.js': 'config' })))
 })
 
 test('rejects tampered downloads and files changed after verification', async () => {

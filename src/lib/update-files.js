@@ -2,7 +2,7 @@ const { createHash, randomUUID } = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 const { isDeepStrictEqual } = require('node:util')
-const { maintenanceReasons } = require('./update-policy.js')
+const { maintenanceReasons, isClientDataOrSecret } = require('./update-policy.js')
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024
 const MAX_UPDATE_SIZE = 100 * 1024 * 1024
@@ -37,6 +37,7 @@ function validateManifest(manifest) {
   const normalized = new Set()
   for (const name of names) {
     validatePath(name)
+    if (isClientDataOrSecret(name)) throw new Error('Invalid release manifest: contains protected client data or secrets')
     if (name.toLowerCase() === VERSION_FILE) throw new Error('Release contains a reserved metadata path')
     const key = name.toLowerCase()
     if (normalized.has(key)) throw new Error('Release contains conflicting paths')

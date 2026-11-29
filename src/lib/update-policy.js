@@ -10,12 +10,16 @@ function isUnsafePath(path) {
     parts.some(part => !part || part === '.' || part === '..')
 }
 
+function isClientDataOrSecret(path) {
+  return /^(data|backups|logs)(\/|$)/i.test(path) ||
+    /(^|\/)(node_modules|\.git|\.next)(\/|$)/i.test(path) ||
+    /(^|\/)(\.env(?:\..*)?|[^/]*\.(?:jsonl|key|pem|ppk|p12|pfx|crt))$/i.test(path)
+}
+
 // Client data, runtime configuration, secrets and secret/runtime bootstrap
 // scripts are never changed by automatic installation.
 function isProtectedPath(path) {
-  return /^(data|backups|logs)(\/|$)/i.test(path) ||
-    /(^|\/)(node_modules|\.git|\.next)(\/|$)/i.test(path) ||
-    /(^|\/)(\.env(?:\..*)?|[^/]*\.(?:jsonl|key|pem|ppk|p12|pfx|crt))$/i.test(path) ||
+  return isClientDataOrSecret(path) ||
     /^(ecosystem\.config\.c?js|release-version\.json|scripts\/ensure-env\.mjs|scripts\/start-app\.sh)$/i.test(path)
 }
 
@@ -37,4 +41,4 @@ function maintenanceReasons(releaseBody, files) {
   return reasons
 }
 
-module.exports = { maintenanceReasons, isDataCompatible, isProtectedPath }
+module.exports = { maintenanceReasons, isDataCompatible, isProtectedPath, isClientDataOrSecret }
