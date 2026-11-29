@@ -84,6 +84,7 @@ Built on **Next.js 16 App Router** with a lightweight JSON file store and config
   - [Local Development](#local-development)
   - [Lab Databases (Docker)](#lab-databases-docker)
   - [Production with PM2](#production-with-pm2)
+  - [Version and Updates](#version-and-updates)
 - [Configuration](#configuration)
 - [Default Credentials](#default-credentials)
 - [Project Structure](#project-structure)
@@ -391,6 +392,94 @@ The install/build/start lifecycle and PM2 launcher create missing runtime secret
 The `ecosystem.config.js` starts two processes:
 - `vyndb` — the Next.js server (single PM2-managed process, port 3060)
 - `vyndb-collector` — metric collector (fork mode, cron `*/5 * * * *`)
+
+### Version and Updates
+
+**Settings → About** shows the installed version (commit, build date, tag, and source: release manifest, Git, or unknown) and compares it with the latest published GitHub release of `vynops/VynDB`. It lists added, changed and deleted files and any reasons the release needs separate maintenance. Unknown versions, GitHub API failures and rate limits are reported explicitly and are never shown as "up to date". Set `VYNDB_GITHUB_TOKEN` (read-only) to raise GitHub API limits.
+
+#### Publishing releases
+
+Publishing a GitHub release runs `.github/workflows/release-package.yml`, which uses `scripts/package-release.mjs` to attach three assets to the release:
+- `vyndb-source.tar.gz`: the tracked source plus `release-version.json`, which records the commit, date, tag, data compatibility and a per-file SHA-256 manifest.
+- `vyndb-manifest.json`: the same manifest.
+- `vyndb-sha256.txt`: checksums of the two files above.
+
+The publisher must add this exact line to the release notes once the release has been confirmed compatible with existing client data:
+
+```text
+VYNDB_DATA_COMPATIBLE: true
+```
+
+Releases without the line can be viewed but not installed automatically.
+
+#### Installing without Git
+
+```bash
+mkdir vyndb && tar -xzf vyndb-source.tar.gz -C vyndb && cd vyndb
+npm ci && npm run build && pm2 start ecosystem.config.js
+```
+
+`release-version.json` is the trusted baseline for automatic updates. An installation without it, such as a Git checkout, still shows its version, but updates have to be installed manually.
+
+#### Enabling automatic installation (disabled by default)
+
+1. Designate exactly one existing, active admin as the super-admin. Only this account can verify and approve installations. On a new install, the seeded admin is the super-admin.
+   ```bash
+   node scripts/designate-super-admin.mjs owner@example.com
+   ```
+2. Add `VYNDB_UPDATES_ENABLED=true` to the `vyndb` PM2 environment, then run `pm2 restart vyndb --update-env`.
+   - Installation also requires `NODE_ENV=production`, a manifest baseline whose commit matches the build, and a PM2-managed process.
+   - On Windows, also set `VYNDB_UPDATES_WINDOWS_ACL_CONFIRMED=true` after restricting `data/` to the service account.
+   - If the app does not listen on port 3060, set `VYNDB_PORT`.
+
+#### Install flow
+
+1. **Verify (read-only).** The super-admin clicks **Verify**. The server downloads the release and checks the SHA-256 checksums, the manifest and every file hash. It then compares the installed files with the trusted baseline. Locally modified files, protected paths and maintenance reasons block the installation. The approved plan is valid for 15 minutes and can be used for one installation only.
+2. **Approve.** The super-admin types the release tag and confirms. The approval is audited as `update.verify` / `update.approve`.
+3. **Worker.** An independent PM2 worker named `vyndb-update-<id>` takes the lock in `data/.vyndb-updater/` and records durable status there. It runs these phases:
+   - checks the release again
+   - stops `vyndb`
+   - backs up the affected files, `.next` and `release-version.json`
+   - replaces only the changed application files
+   - runs `npm run build`
+   - starts `vyndb` and checks its health with a per-job token
+   - marks the update completed
+
+The About tab polls the status throughout.
+
+**Always blocked:**
+- Changes to `package.json`, lockfiles or `.npmrc`/`.nvmrc`.
+- Migrations.
+- Changes under `data/`, `backups/`, `logs/` or `node_modules/`, and changes to `.env*`, key or certificate files, `ecosystem.config.js`, `scripts/start-app.sh` or `scripts/ensure-env.mjs`.
+- Unsafe paths, and releases without the data-compatibility line.
+
+Client data, configuration and secrets are never touched.
+
+**Failure handling.** If the build, start or health check fails, the worker restores the backup and restarts the previous version. The final status is `rolled-back`. If a safe rollback is not possible, the status is `manual-recovery-required` and the lock stays held:
+
+```bash
+node scripts/update-recover.js            # dry run: shows what would be restored
+pm2 stop vyndb && node scripts/update-recover.js --confirm && pm2 restart vyndb
+```
+
+#### Limitations
+
+- The app is offline while the worker builds the new release, typically for 1–3 minutes.
+- Dependency, migration and configuration changes always need manual maintenance.
+- Each finished update leaves a stopped `vyndb-update-<id>` PM2 entry; remove it with `pm2 delete`.
+- Backups, and the output of a failed build, are kept in `data/.vyndb-updater/backup-<id>/` for diagnosis. Delete old ones manually.
+- Git checkouts, including the current production server, must first be reinstalled from a release package before they can update automatically.
+- `.gitattributes` rules that rewrite file contents (`eol`, `export-subst`) cause hash mismatches and must not be used.
+- On Windows, the worker identifies the server process by PID equality, so PM2 must run `next start` directly.
+
+#### Testing
+
+```bash
+node --test tests/update-*.test.cjs   # unit tests
+node tests/update-integration.cjs     # isolated end-to-end test: packaging, install, conflicts, failures, rollback
+```
+
+The integration test builds real release packages in a scratch Git repository and installs v9.0.0 without Git. It runs the app under its own PM2 daemon, with GitHub replaced by a local mock. It then exercises installation, conflict, maintenance and rollback releases and verifies that client data is preserved. It does not touch production.
 
 ### nginx Reverse Proxy (optional)
 

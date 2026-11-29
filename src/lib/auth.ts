@@ -1,7 +1,7 @@
 import { SignJWT, jwtVerify } from 'jose'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
-import { findUserById } from './user-store'
+import { findUserById, isSuperAdmin } from './user-store'
 
 export interface SessionPayload {
   id: string
@@ -89,4 +89,24 @@ export async function requireRole(
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
   return session
+}
+
+export async function requireSuperAdmin(req: NextRequest): Promise<SessionPayload | NextResponse> {
+  const session = await requireRole(req, 'admin')
+  if (session instanceof NextResponse) return session
+  if (!isSuperAdmin(findUserById(session.id))) {
+    return NextResponse.json({ error: 'Super-admin access is required' }, { status: 403 })
+  }
+  return session
+}
+
+export function isSameOriginRequest(req: NextRequest): boolean {
+  const origin = req.headers.get('origin')
+  const host = req.headers.get('x-forwarded-host')?.split(',')[0].trim() || req.headers.get('host')
+  if (!origin || !host) return false
+  try {
+    return new URL(origin).host === host
+  } catch {
+    return false
+  }
 }

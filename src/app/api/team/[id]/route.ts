@@ -17,6 +17,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: 'Admin accounts cannot be activated or deactivated' }, { status: 400 })
     }
   }
+  if (user.superAdmin && typeof body.role !== 'undefined' && body.role !== 'admin') {
+    return NextResponse.json({ error: 'The super-admin must remain an admin' }, { status: 400 })
+  }
   const updated = updateUser(id, body)
   if (!updated) return NextResponse.json({ error: 'Update failed' }, { status: 500 })
   return NextResponse.json({ id: updated.id, email: updated.email, name: updated.name, role: updated.role, active: updated.active })
@@ -26,6 +29,9 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const auth = await requireRole(req, 'admin')
   if (auth instanceof NextResponse) return auth
   const { id } = await params
+  if (findUserById(id)?.superAdmin) {
+    return NextResponse.json({ error: 'The super-admin cannot be deleted' }, { status: 400 })
+  }
   deleteUser(id)
   return NextResponse.json({ ok: true })
 }

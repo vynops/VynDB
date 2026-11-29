@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react'
 import useSWR from 'swr'
-import { Save, Eye, EyeOff, Loader2, Bell, Brain, Database, Settings as SettingsIcon, Mail, Send, CheckCircle, XCircle, BarChart3, HardDrive } from 'lucide-react'
+import { Save, Eye, EyeOff, Loader2, Bell, Brain, Database, Settings as SettingsIcon, Mail, Send, CheckCircle, XCircle, BarChart3, HardDrive, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import AboutPanel from '@/components/settings/AboutPanel'
 
 const fetcher = (url: string) => fetch(url).then(r => r.json())
 
@@ -12,6 +13,7 @@ const TABS = [
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'thresholds', label: 'Thresholds', icon: Database },
   { id: 'general', label: 'General', icon: SettingsIcon },
+  { id: 'about', label: 'About', icon: Info },
 ]
 
 const AI_PROVIDERS = [
@@ -567,8 +569,10 @@ export default function SettingsPage() {
           </div>
         )}
 
+        {tab === 'about' && <AboutPanel />}
+
         {/* Save button */}
-        <div className="flex items-center gap-3">
+        {tab !== 'about' && <div className="flex items-center gap-3">
           <button onClick={handleSave} disabled={saving}
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white font-semibold text-sm transition-colors">
             {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
@@ -579,7 +583,7 @@ export default function SettingsPage() {
               <CheckCircle size={14} /> Saved!
             </div>
           )}
-        </div>
+        </div>}
       </div>
     </div>
   )

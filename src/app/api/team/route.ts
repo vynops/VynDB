@@ -5,7 +5,7 @@ import { listUsers, createUser } from '@/lib/user-store'
 export async function GET(req: NextRequest) {
   const auth = await requireRole(req, 'admin')
   if (auth instanceof NextResponse) return auth
-  const users = listUsers().map(u => ({ id: u.id, email: u.email, name: u.name, role: u.role, active: u.active, lastLogin: u.lastLogin, createdAt: u.createdAt }))
+  const users = listUsers().map(u => ({ id: u.id, email: u.email, name: u.name, role: u.role, active: u.active, superAdmin: u.superAdmin === true, lastLogin: u.lastLogin, createdAt: u.createdAt }))
   return NextResponse.json(users)
 }
 
