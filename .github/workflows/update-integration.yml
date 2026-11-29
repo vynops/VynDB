@@ -1,0 +1,23 @@
+name: Update integration
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  updater:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Unit tests
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test tests/update-*.test.cjs
+      - name: Isolated package, install, update, conflict and rollback test
+        run: node tests/update-integration.cjs
