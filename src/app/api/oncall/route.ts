@@ -27,6 +27,6 @@ export async function POST(req: NextRequest) {
   const shift = { id: crypto.randomUUID(), name: String(body.name ?? ''), userEmail: email, userName: String(body.userName ?? ''), startTime: start.toISOString(), endTime: end.toISOString(), timezone: body.timezone ?? 'UTC' }
   shifts.push(shift)
   saveOncall(shifts)
-  appendAudit({ actor: auth.email, action: 'oncall.create', resource: 'shift', resourceId: shift.id, success: true, details: { email, startTime: shift.startTime, endTime: shift.endTime } })
+  appendAudit({ actor: auth.email, action: 'oncall.create', resource: 'shift', resourceId: shift.id, success: true, details: { email, startTime: shift.startTime, endTime: shift.endTime } }, req)
   return NextResponse.json(shift, { status: 201 })
 }

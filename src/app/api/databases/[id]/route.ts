@@ -34,7 +34,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     notes: body.notes ?? list[idx].notes,
   }
   saveDatabase(updated)
-  appendAudit({ actor: auth.email, action: 'database.update', resource: 'database', resourceId: id, success: true, details: { fields: Object.keys(body).filter(key => !/password|token/i.test(key)) } })
+  appendAudit({ actor: auth.email, action: 'database.update', resource: 'database', resourceId: id, success: true, details: { fields: Object.keys(body).filter(key => !/password|token/i.test(key)) } }, req)
   return NextResponse.json(updated)
 }
 
@@ -43,6 +43,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   if (auth instanceof NextResponse) return auth
   const { id } = await params
   deleteDatabase(id)
-  appendAudit({ actor: auth.email, action: 'database.delete', resource: 'database', resourceId: id, success: true })
+  appendAudit({ actor: auth.email, action: 'database.delete', resource: 'database', resourceId: id, success: true }, req)
   return NextResponse.json({ ok: true })
 }

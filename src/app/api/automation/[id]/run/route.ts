@@ -50,7 +50,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // Update rule with last run info
   const updated = { ...rule, lastRunAt: startedAt, lastRunStatus: status, lastRunOutput: output, runCount: body.dryRun ? rule.runCount : rule.runCount + 1 }
   saveRule(updated)
-  appendAudit({ actor: auth.email, action: body.dryRun ? 'automation.dry_run' : 'automation.run', resource: 'automation-rule', resourceId: id, success: status === 'success', details: { status, dataQuality: execution.dataQuality, output: output.substring(0, 2000) } })
+  appendAudit({ actor: auth.email, action: body.dryRun ? 'automation.dry_run' : 'automation.run', resource: 'automation-rule', resourceId: id, success: status === 'success', details: { status, dataQuality: execution.dataQuality, output: output.substring(0, 2000) } }, req)
 
   return NextResponse.json({ ok: status === 'success' || status === 'skipped', status, output, dataQuality: execution.dataQuality, run }, { status: status === 'failed' || status === 'unverified' ? 422 : 200 })
 }

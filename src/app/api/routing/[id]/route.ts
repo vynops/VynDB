@@ -17,7 +17,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (idx === -1) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   rules[idx] = { ...rules[idx], ...body, id }
   saveRouting(rules)
-  appendAudit({ actor: auth.email, action: 'routing.update', resource: 'routing-rule', resourceId: id, success: true, details: { fields: Object.keys(body) } })
+  appendAudit({ actor: auth.email, action: 'routing.update', resource: 'routing-rule', resourceId: id, success: true, details: { fields: Object.keys(body) } }, req)
   return NextResponse.json(rules[idx])
 }
 
@@ -28,6 +28,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const filtered = loadRouting().filter(r => r.id !== id)
   if (filtered.length === loadRouting().length) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   saveRouting(filtered)
-  appendAudit({ actor: auth.email, action: 'routing.delete', resource: 'routing-rule', resourceId: id, success: true })
+  appendAudit({ actor: auth.email, action: 'routing.delete', resource: 'routing-rule', resourceId: id, success: true }, req)
   return NextResponse.json({ ok: true })
 }

@@ -28,6 +28,6 @@ export async function POST(req: NextRequest) {
     version: undefined,
   }
   saveDatabase(db)
-  appendAudit({ actor: auth.email, action: 'database.create', resource: 'database', resourceId: db.id, success: true, details: { name: db.name, engine: db.engine, host: db.host } })
+  appendAudit({ actor: auth.email, action: 'database.create', resource: 'database', resourceId: db.id, success: true, details: { name: db.name, engine: db.engine, host: db.host } }, req)
   return NextResponse.json(db, { status: 201 })
 }

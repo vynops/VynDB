@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
   const data = { dbId: body.dbId, dbName: body.dbName, title: body.title.trim(), severity: body.severity, category: body.category, source: body.source ?? 'manual', status: 'open' as const, notes: body.notes, assignedTo: body.assignedTo }
   const duplicate = findOpenIncidentDuplicate(data)
   if (duplicate) return NextResponse.json(duplicate, { status: 200, headers: { 'X-VynDB-Deduplicated': 'true' } })
-  const inc = addIncident(data, auth.email)
+  const inc = addIncident(data, auth.email, req)
   const rule = matchRouting(inc.severity, inc.category)
   await notifyIncident(inc, rule)
 

@@ -71,6 +71,7 @@ test('team list route returns the active state for every user', async () => {
       ],
       createUser: () => {},
     },
+    '@/lib/audit-store': { appendAudit: () => {} },
   }, process.cwd())
 
   const result = await route.GET({})
@@ -91,6 +92,7 @@ test('team edit route requires admin and forwards editable fields', async () => 
       deleteUser: () => {},
       findUserById: () => ({ id: 'demo-1', role: 'viewer' }),
     },
+    '@/lib/audit-store': { appendAudit: () => {} },
   }, process.cwd())
 
   const result = await route.PUT({ json: async () => ({ name: 'Renamed Demo', role: 'editor' }) }, { params: Promise.resolve({ id: 'demo-1' }) })
@@ -108,6 +110,7 @@ test('team status route accepts deactivate and reactivate for non-admin users', 
       deleteUser: () => {},
       findUserById: () => ({ id: 'demo-1', role: 'viewer' }),
     },
+    '@/lib/audit-store': { appendAudit: () => {} },
   }, process.cwd())
 
   for (const active of [false, true]) {
@@ -128,6 +131,7 @@ test('team delete route requires admin and removes the selected user', async () 
       deleteUser: id => { deletedId = id },
       findUserById: () => null,
     },
+    '@/lib/audit-store': { appendAudit: () => {} },
   }, process.cwd())
 
   const result = await route.DELETE({}, { params: Promise.resolve({ id: 'demo-1' }) })

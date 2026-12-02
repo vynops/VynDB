@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { updateUser, deleteUser, findUserById } from '@/lib/user-store'
+import { appendAudit } from '@/lib/audit-store'
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireRole(req, 'admin')
@@ -22,6 +23,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   }
   const updated = updateUser(id, body)
   if (!updated) return NextResponse.json({ error: 'Update failed' }, { status: 500 })
+  appendAudit({ actor: auth.email, action: 'user.update', resource: 'user', resourceId: id, success: true, details: { fields: Object.keys(body) } }, req)
   return NextResponse.json({ id: updated.id, email: updated.email, name: updated.name, role: updated.role, active: updated.active })
 }
 
@@ -29,9 +31,11 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const auth = await requireRole(req, 'admin')
   if (auth instanceof NextResponse) return auth
   const { id } = await params
-  if (findUserById(id)?.superAdmin) {
+  const target = findUserById(id)
+  if (target?.superAdmin) {
     return NextResponse.json({ error: 'The super-admin cannot be deleted' }, { status: 400 })
   }
   deleteUser(id)
+  appendAudit({ actor: auth.email, action: 'user.delete', resource: 'user', resourceId: id, success: true, details: { email: target?.email } }, req)
   return NextResponse.json({ ok: true })
 }

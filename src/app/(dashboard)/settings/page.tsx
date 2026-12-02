@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from 'react'
 import useSWR from 'swr'
-import { Save, Eye, EyeOff, Loader2, Bell, Brain, Database, Settings as SettingsIcon, Mail, Send, CheckCircle, XCircle, BarChart3, HardDrive, Info } from 'lucide-react'
+import { Save, Eye, EyeOff, Loader2, Bell, Brain, Database, Settings as SettingsIcon, Mail, Send, CheckCircle, XCircle, BarChart3, HardDrive, Info, History } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import AboutPanel from '@/components/settings/AboutPanel'
+import AuditLogPanel from '@/components/settings/AuditLogPanel'
 
 const fetcher = (url: string) => fetch(url).then(r => r.json())
 
@@ -13,6 +14,7 @@ const TABS = [
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'thresholds', label: 'Thresholds', icon: Database },
   { id: 'general', label: 'General', icon: SettingsIcon },
+  { id: 'audit', label: 'Audit Log', icon: History },
   { id: 'about', label: 'About', icon: Info },
 ]
 
@@ -77,6 +79,7 @@ const AI_PROVIDERS = [
 ]
 
 export default function SettingsPage() {
+  const { data: me } = useSWR<{ role?: string }>('/api/auth/me', fetcher)
   const { data: settings, mutate } = useSWR('/api/settings', fetcher)
   const { data: usage, mutate: refreshUsage } = useSWR('/api/copilot/usage', fetcher, { refreshInterval: 30000 })
   const [form, setForm] = useState<Record<string, unknown> | null>(null)
@@ -220,7 +223,7 @@ export default function SettingsPage() {
 
         {/* Tabs */}
         <div className="flex gap-1 bg-[#0f1629] border border-slate-700 rounded-2xl p-1 overflow-x-auto">
-          {TABS.map(t => {
+          {TABS.filter(t => t.id !== 'audit' || me?.role === 'admin').map(t => {
             const Icon = t.icon
             return (
               <button key={t.id} onClick={() => setTab(t.id)}
@@ -570,9 +573,10 @@ export default function SettingsPage() {
         )}
 
         {tab === 'about' && <AboutPanel />}
+        {tab === 'audit' && me?.role === 'admin' && <AuditLogPanel />}
 
         {/* Save button */}
-        {tab !== 'about' && <div className="flex items-center gap-3">
+        {tab !== 'about' && tab !== 'audit' && <div className="flex items-center gap-3">
           <button onClick={handleSave} disabled={saving}
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white font-semibold text-sm transition-colors">
             {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}

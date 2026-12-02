@@ -10,6 +10,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const filtered = loadOncall().filter(s => s.id !== id)
   if (filtered.length === loadOncall().length) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   saveOncall(filtered)
-  appendAudit({ actor: auth.email, action: 'oncall.delete', resource: 'shift', resourceId: id, success: true })
+  appendAudit({ actor: auth.email, action: 'oncall.delete', resource: 'shift', resourceId: id, success: true }, req)
   return NextResponse.json({ ok: true })
 }

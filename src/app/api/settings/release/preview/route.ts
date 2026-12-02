@@ -33,12 +33,12 @@ export async function POST(req: NextRequest) {
       action: !change.before ? 'add' : !change.after ? 'remove' : 'replace',
     }))
     recordVerification(root, { ...identity, baseCommit: base.commit, by: session.id })
-    appendAudit({ actor: session.email, action: 'update.verify', resource: 'release', resourceId: identity.tag, success: true, details: { commit: identity.commit, files: files.length } })
+    appendAudit({ actor: session.email, action: 'update.verify', resource: 'release', resourceId: identity.tag, success: true, details: { commit: identity.commit, files: files.length } }, req)
     return NextResponse.json({ ...identity, baseCommit: base.commit, files }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     console.error('[release-preview]', error)
     const message = errorMessage(error)
-    appendAudit({ actor: session.email, action: 'update.verify', resource: 'release', resourceId: identity.tag, success: false, details: { error: message } })
+    appendAudit({ actor: session.email, action: 'update.verify', resource: 'release', resourceId: identity.tag, success: false, details: { error: message } }, req)
     return NextResponse.json({ error: `Verification failed; no files were changed. ${message}` }, { status: 409 })
   }
 }

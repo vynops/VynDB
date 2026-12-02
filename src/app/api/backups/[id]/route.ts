@@ -9,6 +9,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const { id } = await params
   const result = deleteBackup(id)
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 404 })
-  appendAudit({ actor: auth.email, action: 'backup.delete', resource: 'backup', resourceId: id, success: true, details: result })
+  appendAudit({ actor: auth.email, action: 'backup.delete', resource: 'backup', resourceId: id, success: true, details: result }, req)
   return NextResponse.json(result)
 }

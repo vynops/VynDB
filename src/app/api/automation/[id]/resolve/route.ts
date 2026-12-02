@@ -15,7 +15,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const resolved = resolveRuleLock(id, body.note.trim())
     if (!resolved) return NextResponse.json({ error: 'No active claim for this rule' }, { status: 404 })
     appendAudit({ actor: auth.email, action: 'automation.claim.resolve', resource: 'automation-rule', resourceId: id,
-      success: true, details: { claimId: resolved.id, note: body.note.trim() } })
+      success: true, details: { claimId: resolved.id, note: body.note.trim() } }, req)
     return NextResponse.json({ ok: true, claimId: resolved.id })
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'Cannot resolve claim' }, { status: 409 })

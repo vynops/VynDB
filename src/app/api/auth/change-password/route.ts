@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createSession, getSessionFromRequest, sessionCookieName } from '@/lib/auth'
 import { findUserById, updateUser, verifyPassword } from '@/lib/user-store'
+import { appendAudit } from '@/lib/audit-store'
 
 export async function POST(req: NextRequest) {
   const session = await getSessionFromRequest(req)
@@ -30,10 +31,12 @@ export async function POST(req: NextRequest) {
 
   const user = findUserById(session.id)
   if (!user || !user.active || !verifyPassword(currentPassword, user.passwordHash, user.passwordSalt)) {
+    appendAudit({ actor: user?.email ?? session.email ?? 'unknown', action: 'auth.password_change', resource: 'user', resourceId: session.id, success: false, details: { reason: 'current_password_invalid' } }, req)
     return NextResponse.json({ error: 'Current password is incorrect' }, { status: 400 })
   }
 
   const updated = updateUser(user.id, { password: newPassword, mustChangePassword: false })
+  appendAudit({ actor: user.email, action: 'auth.password_change', resource: 'user', resourceId: user.id, success: true }, req)
   const token = await createSession({
     id: updated.id,
     email: updated.email,

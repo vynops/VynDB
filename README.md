@@ -645,6 +645,12 @@ All endpoints require a valid session cookie (login at `/login`) or Bearer token
 | POST | `/api/auth/change-password` | Change the current user's password; required for seeded accounts on first login |
 | POST | `/api/auth/logout` | Logout |
 | GET | `/api/auth/me` | Current user info |
+| GET | `/api/audit?limit=100` | Admin-only audit history; Settings → Audit Log displays the latest 100 events |
+
+Audit entries created from HTTP requests include the client IP from `X-Real-IP`,
+falling back to the rightmost `X-Forwarded-For` value. The reverse proxy must
+set these headers; direct access to the app must be blocked to prevent spoofing.
+Older entries and background/system events without a client request show no IP.
 
 ### Databases
 | Method | Path | Description |

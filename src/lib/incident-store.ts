@@ -84,7 +84,7 @@ export function loadIncidents(): Incident[] {
 
 export function saveIncidents(list: Incident[]): void { save('incidents.json', list) }
 
-export function addIncident(data: Omit<Incident, 'id' | 'createdAt'>, actor = 'monitor'): Incident {
+export function addIncident(data: Omit<Incident, 'id' | 'createdAt'>, actor = 'monitor', request?: Pick<Request, 'headers'>): Incident {
   const list = loadIncidents()
   const fingerprint = data.fingerprint ?? incidentFingerprint(data)
   const duplicate = data.source === 'auto' && list.find(item => item.status !== 'resolved' && (item.fingerprint === fingerprint || incidentFingerprint(item) === fingerprint))
@@ -92,11 +92,11 @@ export function addIncident(data: Omit<Incident, 'id' | 'createdAt'>, actor = 'm
   const inc: Incident = { ...data, id: `inc-${crypto.randomUUID().slice(0, 8)}`, createdAt: new Date().toISOString(), fingerprint }
   list.unshift(inc)
   saveIncidents(list)
-  appendAudit({ actor, action: 'incident.create', resource: 'incident', resourceId: inc.id, success: true, details: { source: inc.source, severity: inc.severity, category: inc.category } })
+  appendAudit({ actor, action: 'incident.create', resource: 'incident', resourceId: inc.id, success: true, details: { source: inc.source, severity: inc.severity, category: inc.category } }, request)
   return inc
 }
 
-export function patchIncident(id: string, patch: Partial<Incident>, actor = 'monitor'): Incident | null {
+export function patchIncident(id: string, patch: Partial<Incident>, actor = 'monitor', request?: Pick<Request, 'headers'>): Incident | null {
   const list = loadIncidents()
   const idx = list.findIndex(i => i.id === id)
   if (idx === -1) return null
@@ -119,7 +119,7 @@ export function patchIncident(id: string, patch: Partial<Incident>, actor = 'mon
   }
   list[idx] = updated
   saveIncidents(list)
-  appendAudit({ actor, action: patch.slaBreach ? 'incident.sla_breach' : 'incident.update', resource: 'incident', resourceId: id, success: true, details: { fields: Object.keys(patch), previousStatus: previous.status, status: updated.status } })
+  appendAudit({ actor, action: patch.slaBreach ? 'incident.sla_breach' : 'incident.update', resource: 'incident', resourceId: id, success: true, details: { fields: Object.keys(patch), previousStatus: previous.status, status: updated.status } }, request)
   return list[idx]
 }
 

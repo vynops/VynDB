@@ -15,6 +15,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   list[idx] = { ...list[idx], ...body }
   saveSecurityFinding(list[idx])
   const session = await getSessionFromRequest(req)
-  appendAudit({ actor: session?.email ?? 'unknown', action: 'security-finding.update', resource: 'security-finding', resourceId: id, success: true, details: { fields: Object.keys(body) } })
+  appendAudit({ actor: session?.email ?? 'unknown', action: 'security-finding.update', resource: 'security-finding', resourceId: id, success: true, details: { fields: Object.keys(body) } }, req)
   return NextResponse.json(list[idx])
 }

@@ -22,7 +22,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
   delete body.acknowledgedAt
   delete body.resolvedAt
-  const updated = patchIncident(id, body, auth.email)
+  const updated = patchIncident(id, body, auth.email, req)
   if (!updated) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   if (body.status) {
     const key = body.status === 'open' ? 'initial' : `status:${updated.status}:${updated.acknowledgedAt ?? ''}:${updated.resolvedAt ?? ''}`

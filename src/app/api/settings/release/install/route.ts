@@ -53,11 +53,11 @@ export async function POST(req: NextRequest) {
   try {
     consumeVerification(root)
     const status = startJob(root, { ...identity, baseCommit, appId, serverPid: process.pid, port, approvedBy: session.email })
-    appendAudit({ actor: session.email, action: 'update.approve', resource: 'release', resourceId: identity.tag, success: true, details: { commit: identity.commit, baseCommit, job: status.id } })
+    appendAudit({ actor: session.email, action: 'update.approve', resource: 'release', resourceId: identity.tag, success: true, details: { commit: identity.commit, baseCommit, job: status.id } }, req)
     return NextResponse.json({ status }, { status: 202, headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     console.error('[update-start]', error)
-    appendAudit({ actor: session.email, action: 'update.approve', resource: 'release', resourceId: identity.tag, success: false, details: { error: errorMessage(error) } })
+    appendAudit({ actor: session.email, action: 'update.approve', resource: 'release', resourceId: identity.tag, success: false, details: { error: errorMessage(error) } }, req)
     return NextResponse.json({ error: `Unable to confirm update startup. ${errorMessage(error)} Check update status and the server log before trying again.` }, { status: 409 })
   }
 }

@@ -31,7 +31,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     appendAudit({
       actor: session?.email ?? 'admin', action: 'autonomous.dry_run', resource: 'proposal', resourceId: proposal.id,
       success: true, details: { dbId: proposal.dbId, actionType: proposal.actionType, sql: proposal.sql ?? null },
-    })
+    }, req)
     return NextResponse.json({ ok: true, dryRun: true, proposal })
   }
 
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   appendAudit({
     actor: session?.email ?? 'admin', action: status === 'approved' ? 'autonomous.review' : 'autonomous.execute', resource: 'proposal', resourceId: proposal.id,
     success: status === 'executed', details: { dbId: proposal.dbId, actionType: proposal.actionType, status, output: output.substring(0, 2000) },
-  })
+  }, req)
 
   return NextResponse.json({ ok: status === 'executed' || status === 'approved', status, output, executedAt }, { status: status === 'failed' || status === 'unverified' ? 422 : 200 })
 }

@@ -18,6 +18,6 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: 'Each SLA tier needs positive ack and resolve minutes; resolve must be >= ack' }, { status: 400 })
   }
   saveSla(body)
-  appendAudit({ actor: auth.email, action: 'sla.update', resource: 'sla-config', success: true, details: { severities } })
+  appendAudit({ actor: auth.email, action: 'sla.update', resource: 'sla-config', success: true, details: { severities } }, req)
   return NextResponse.json(loadSla())
 }

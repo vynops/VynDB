@@ -50,6 +50,6 @@ export async function PUT(req: NextRequest) {
     body.groqApiKey = body.aiApiKey
   }
   saveSettings(body)
-  appendAudit({ actor: auth.email, action: 'settings.update', resource: 'settings', success: true, details: { keys: Object.keys(body).filter(key => !/key|password|token/i.test(key)) } })
+  appendAudit({ actor: auth.email, action: 'settings.update', resource: 'settings', success: true, details: { keys: Object.keys(body).filter(key => !/key|password|token/i.test(key)) } }, req)
   return NextResponse.json({ ok: true })
 }

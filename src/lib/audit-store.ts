@@ -1,5 +1,6 @@
 import fs from 'fs'
 import path from 'path'
+import { isIP } from 'node:net'
 
 export interface AuditEntry {
   id: string
@@ -9,6 +10,7 @@ export interface AuditEntry {
   resourceId?: string
   success: boolean
   details?: Record<string, unknown>
+  ip?: string
   createdAt: string
 }
 
@@ -22,12 +24,31 @@ function ensureDir() {
 export function loadAuditLog(): AuditEntry[] {
   ensureDir()
   if (!fs.existsSync(AUDIT_FILE)) return []
-  try { return JSON.parse(fs.readFileSync(AUDIT_FILE, 'utf8')) as AuditEntry[] } catch { return [] }
+  try {
+    const entries: unknown = JSON.parse(fs.readFileSync(AUDIT_FILE, 'utf8'))
+    if (!Array.isArray(entries)) throw new Error('Audit log must contain an array')
+    return entries as AuditEntry[]
+  } catch (error) {
+    throw new Error('Unable to read audit log', { cause: error })
+  }
 }
 
-export function appendAudit(entry: Omit<AuditEntry, 'id' | 'createdAt'>): AuditEntry {
+export function getClientIp(request?: Pick<Request, 'headers'>): string | undefined {
+  if (!request) return undefined
+
+  const realIp = request.headers.get('x-real-ip')?.trim()
+  if (realIp && isIP(realIp)) return realIp
+
+  const forwarded = request.headers.get('x-forwarded-for')?.split(',')
+  const proxyIp = forwarded?.[forwarded.length - 1]?.trim()
+  return proxyIp && isIP(proxyIp) ? proxyIp : undefined
+}
+
+export function appendAudit(entry: Omit<AuditEntry, 'id' | 'createdAt'>, request?: Pick<Request, 'headers'>): AuditEntry {
+  const ip = request ? getClientIp(request) : entry.ip
   const next: AuditEntry = {
     ...entry,
+    ...(ip ? { ip } : {}),
     id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     createdAt: new Date().toISOString(),
   }

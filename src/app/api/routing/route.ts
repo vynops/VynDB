@@ -21,6 +21,6 @@ export async function POST(req: NextRequest) {
   const rule = { id: crypto.randomUUID().slice(0, 8), name: body.name.trim(), severity: body.severity ?? '*', category: body.category ?? '*', notifyEmails: body.notifyEmails, notifySlack: body.notifySlack === true, notifyTeams: body.notifyTeams === true, notifyWebhook: body.notifyWebhook === true, notifyOncall: body.notifyOncall === true, escalationPolicyId: body.escalationPolicyId ?? 'default' }
   rules.push(rule)
   saveRouting(rules)
-  appendAudit({ actor: auth.email, action: 'routing.create', resource: 'routing-rule', resourceId: rule.id, success: true, details: { name: rule.name } })
+  appendAudit({ actor: auth.email, action: 'routing.create', resource: 'routing-rule', resourceId: rule.id, success: true, details: { name: rule.name } }, req)
   return NextResponse.json(rule, { status: 201 })
 }
